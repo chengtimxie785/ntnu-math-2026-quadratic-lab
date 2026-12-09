@@ -446,3 +446,12 @@ main { max-width: 1280px; margin: 0 auto; padding: 16px; outline: none; }
 .subtabs a.is-locked { opacity: .6; border-style: dashed; }
 
 @media (prefers-reduced-motion: reduce) { .plane .pt.new { animation: none; } }
+
+/* 展示模式：視角切換與說明 */
+.role-switch { display: inline-flex; gap: .25rem; }
+.demo-intro { margin: 0 0 .8rem; }
+.demo-intro h2 { font-size: 1.05rem; margin: 0 0 .3rem; }
+.demo-intro ul { margin: .3rem 0; padding-left: 1.2rem; }
+.demo-intro li { margin: .2rem 0; }
+.demo-note { line-height: 1.7; }
+.demo-note .btn { margin-left: .4rem; }

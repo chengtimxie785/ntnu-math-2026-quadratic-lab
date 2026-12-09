@@ -3,6 +3,7 @@
 // 彈出視窗：個人設定（PIN、email、暱稱、啟用、強制登出）、名單管理、課堂設定（顯示開關、登入模式、清除紀錄）、管理員帳號
 
 import { session, rpc, loginGoogle } from './backend.js';
+import { resetDemo } from './demo.js';
 import { PAGE_NAMES, FLAGS } from './settings.js';
 import { MIS, LEVELS } from './quiz/mis.js';
 import { ONLINE_SEC, hereName, isOnline, countByPage, ago } from './presence.js';
@@ -17,6 +18,10 @@ const QUIZ_SHORT = { quiz1: '第 1 關', quiz2: '第 2 關', quiz3: '第 3 關',
 export function mountAdmin(view) {
   if (session.offline) {
     view.innerHTML = '<div class="placeholder"><h2>管理頁</h2><p>目前連不到伺服器（離線模式），無法使用管理功能。</p></div>';
+    return;
+  }
+  if (session.demo && !session.admin) {
+    view.innerHTML = '<div class="placeholder"><h2>管理頁</h2><p>目前是學生視角。請按右上角的「老師視角」再進來。</p></div>';
     return;
   }
   if (!session.admin) {
@@ -35,8 +40,11 @@ export function mountAdmin(view) {
     <div class="admin">
       <div class="admin-head">
         <h1>管理頁</h1>
-        <span class="hint">${esc(session.email)}</span>
+        <span class="hint">${session.demo ? '展示模式（老師視角）' : esc(session.email)}</span>
       </div>
+      ${session.demo ? `<div class="msg demo-note">展示模式：這裡的操作只影響這台電腦的瀏覽器，名單與作答紀錄是虛構的示範資料。
+        想同時看學生畫面，可以<a href="?demo&as=student#/" target="_blank" rel="noopener">開一個學生視角的新分頁</a>，和這頁並排。
+        <button type="button" class="btn small" id="ad-demo-reset">重設展示資料</button></div>` : ''}
       <div class="admin-tools">
         <a class="btn small primary" href="#/board">大螢幕看板</a>
         <button type="button" class="btn small" data-open="roster">名單管理</button>
@@ -98,7 +106,7 @@ export function mountAdmin(view) {
   };
   const act = async (fn, okText) => {
     try { await fn(); if (okText) say(okText); await load(); }
-    catch (e) { say(e.message, 'bad'); }
+    catch (e) { say(e.message, 'bad'); await load(); }   // 失敗時重新載入，讓開關回到實際狀態
   };
 
   async function load() {
@@ -289,6 +297,11 @@ export function mountAdmin(view) {
   }
 
   // ---------- 事件：主畫面 ----------
+  $('#ad-demo-reset')?.addEventListener('click', () => {
+    if (!confirm('確定把展示資料（開放設定、名單、作答紀錄）重設回初始狀態？')) return;
+    resetDemo();
+    location.reload();
+  });
   $('#ad-refresh').addEventListener('click', () => { load(); loadHere(); });
   view.querySelector('.admin-tools').addEventListener('click', (e) => {
     const b = e.target.closest('[data-open]');

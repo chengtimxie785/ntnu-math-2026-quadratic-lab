@@ -11,6 +11,7 @@ import { renderLogin, renderNickname } from './login.js';
 import { mountAdmin } from './admin.js';
 import { renderQuizHub, playLevel } from './quiz/quiz.js';
 import { mountBoard } from './board.js';
+import { setRole } from './demo.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -55,10 +56,27 @@ const LAB_TABS = [
   { id: 'free', name: '自由探索', mount: mountFold },
 ];
 
+// 展示模式的說明（首頁最上方）
+function demoIntroHTML() {
+  const t = session.role === 'teacher';
+  return `
+    <section class="card demo-intro">
+      <h2>展示模式：不需要登入</h2>
+      <p>右上角可以切換<strong>老師視角</strong>與<strong>學生視角</strong>，目前是${t ? '老師' : '學生'}視角。</p>
+      <ul>
+        <li>老師視角：可以進「管理」頁開關各個任務與測驗關卡、看學生動態與測驗統計，再從管理頁開「大螢幕看板」（排行榜、迷思統計、錯題投影）。</li>
+        <li>學生視角：看到的是學生手機上的畫面，只有老師開放的任務與關卡能進入；測驗成績會進排行榜與老師端的統計。</li>
+        <li>建議開兩個分頁並排，一個老師、一個學生：在管理頁開關任務，學生分頁約 4 秒內就會跟著變。<a href="?demo&as=${t ? 'student' : 'teacher'}#/" target="_blank" rel="noopener">開一個${t ? '學生' : '老師'}視角的新分頁</a></li>
+      </ul>
+      <p class="hint">排行榜與統計裡已放入 8 位虛構的示範學生。所有資料只存在這台電腦的瀏覽器，不會影響別人；可以在管理頁按「重設展示資料」回到初始狀態。</p>
+    </section>`;
+}
+
 function renderHome() {
   view.innerHTML = `
     <h1 style="font-size:1.4rem;margin:.2rem 0 .2rem">二次函數的意義與 y = ax² + k 的圖形</h1>
     <p style="color:var(--muted);margin:0 0 .6rem">康軒版 第 1 章 1-1 主題 1、主題 2</p>
+    ${session.demo ? demoIntroHTML() : ''}
     <div class="hub">
       <a class="hub-card" href="#/lab/plot"><h2>互動專區</h2><p>搭配學習單的五個任務：描點畫圖、找對稱軸、拉拉看 a、上下翻、拉拉看 k。</p></a>
       <a class="hub-card" href="#/quiz"><h2>測驗區</h2><p>分關卡挑戰，題目隨機出現。</p></a>
@@ -111,6 +129,21 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function renderUserbox() {
   const box = document.getElementById('userbox');
   document.querySelector('[data-nav="admin"]').hidden = !isAdmin();
+  if (session.demo) {
+    const t = session.role === 'teacher';
+    box.innerHTML = `<span class="badge" title="不需要登入；資料只存在這台電腦的瀏覽器">展示模式</span>
+      <span class="role-switch" role="group" aria-label="切換視角">
+        <button type="button" class="ghost-btn" data-role="teacher" aria-pressed="${t}">老師視角</button>
+        <button type="button" class="ghost-btn" data-role="student" aria-pressed="${!t}">學生視角</button>
+      </span>`;
+    box.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.role === session.role) return;
+      setRole(b.dataset.role);
+      location.hash = b.dataset.role === 'teacher' ? '#/admin' : '#/';
+      location.reload();
+    }));
+    return;
+  }
   if (session.offline) { box.innerHTML = '<span class="badge bad" title="連不到伺服器，所有內容暫時開放">離線模式</span>'; return; }
   if (!loggedIn()) { box.innerHTML = ''; return; }
   const name = session.me?.nickname || session.me?.student_id || session.email || '管理員';

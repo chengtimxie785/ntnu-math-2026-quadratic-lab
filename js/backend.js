@@ -4,8 +4,9 @@
 //   1. app token：學生用 Google 或「學號＋PIN」登入後取得，存在 localStorage，呼叫學生函式時帶上
 //   2. Supabase Auth（Google）session：管理員進管理頁時需要；後端用它的 email 判斷是否為管理員
 
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, DEMO_MODE } from './config.js';
 import { applySettings, applyDevSettings, setAdmin } from './settings.js';
+import { demoRpc, demoToken, getRole, DEMO_EMAIL } from './demo.js';
 
 const TOKEN_KEY = 'qlab-token';
 const PENDING_KEY = 'qlab-google-pending';
@@ -18,6 +19,8 @@ export const session = {
   admin: false,       // 目前的 Google 帳號是否為管理員
   email: null,        // Google 登入的 email
   offline: false,     // 連不到 Supabase 時為 true（全部開放、無法登入）
+  demo: DEMO_MODE,    // 展示模式（不連伺服器，見 demo.js）
+  role: null,         // 展示模式的視角：'teacher' | 'student'
   loginMode: 'normal',
   here: null,         // 目前所在頁面（回報給老師端的學生動態）
 };
@@ -48,6 +51,7 @@ function niceError(error) {
 }
 
 export async function rpc(name, args = {}) {
+  if (DEMO_MODE) return demoRpc(name, args);
   const c = await client();
   const { data, error } = await c.rpc(name, args);
   if (error) throw new Error(niceError(error));
@@ -64,6 +68,15 @@ function applyState(st) {
 
 // 網頁載入時呼叫：處理 Google 登入回來的流程、確認目前身分、取得設定
 export async function init() {
+  if (DEMO_MODE) {
+    // 視角由網址 ?as=student|teacher 或這個分頁先前的選擇決定；讀完就把參數從網址拿掉
+    session.role = getRole();
+    session.token = demoToken();
+    session.email = session.role === 'teacher' ? DEMO_EMAIL : null;
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    applyState(await rpc('get_state', { tok: session.token }));
+    return session;
+  }
   session.token = store(TOKEN_KEY);
   let c;
   try {

@@ -36,6 +36,10 @@ const safeGraph = (g) => (g && [g.a, g.k].every(Number.isFinite) ? { a: g.a, k: 
 const lvName = (n) => `第 ${n} 關 ${LEVELS.find((l) => l.id === n)?.name || ''}`;
 
 export function mountBoard(view) {
+  if (session.demo && !session.admin) {
+    view.innerHTML = '<div class="placeholder"><h2>大螢幕看板</h2><p>目前是學生視角。請按右上角的「老師視角」再進來。</p></div>';
+    return;
+  }
   if (!session.admin) {
     view.innerHTML = `<div class="auth"><h1>大螢幕看板</h1><p>只有管理員可以開啟。</p>
       <button type="button" class="btn primary wide" id="bd-login">用 Google 帳號登入</button></div>`;
